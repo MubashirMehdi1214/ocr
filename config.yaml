@@ -1,0 +1,148 @@
+# OCR Pipeline Configuration
+
+# Model Configuration
+models:
+  primary_ocr: "paddleocr"  # paddleocr, deepseek, doctr, easyocr
+  fallback_ocr: "easyocr"
+  use_gpu: true
+  gpu_memory_limit: 4096  # MB
+  
+  paddleocr:
+    lang: "en"
+    use_angle_cls: true
+    use_gpu: true
+    det_model_dir: null
+    rec_model_dir: null
+    cls_model_dir: null
+    
+  deepseek:
+    api_key: "${DEEPSEEK_API_KEY}"
+    endpoint: "https://api.deepseek.com/v1/ocr"
+    model: "deepseek-ocr-v1"
+    
+  doctr:
+    det_arch: "db_resnet50"
+    reco_arch: "crnn_vgg16_bn"
+    pretrained: true
+
+# Document Classification
+classification:
+  enabled: true
+  model_type: "rule_based"  # rule_based, ml_based, hybrid
+  confidence_threshold: 0.75
+  
+  document_types:
+    - name: "invoice"
+      keywords: ["invoice", "bill", "amount", "total", "tax"]
+      requires_ocr: true
+      templates: 5
+      
+    - name: "identity_card"
+      keywords: ["id", "identity", "passport", "license", "dob"]
+      requires_ocr: true
+      templates: 1
+      
+    - name: "receipt"
+      keywords: ["receipt", "purchase", "store"]
+      requires_ocr: true
+      templates: 2
+      
+    - name: "ignore"
+      keywords: ["advertisement", "blank", "cover"]
+      requires_ocr: false
+      templates: 0
+
+# Processing Configuration
+processing:
+  batch_size: 8
+  max_workers: 4
+  image_preprocessing:
+    resize_max_dimension: 1920
+    dpi: 300
+    enhance_contrast: true
+    denoise: true
+    deskew: true
+    
+  optimization:
+    enable_batching: true
+    batch_timeout_seconds: 2
+    image_compression_quality: 85
+    cache_results: true
+    cache_ttl_hours: 24
+
+# Multi-page Invoice Merging
+invoice_merging:
+  enabled: true
+  max_pages_per_invoice: 20
+  merge_strategy: "header_footer_detection"  # header_footer_detection, page_numbering
+  header_similarity_threshold: 0.85
+  footer_verification_fields: ["total", "invoice_number"]
+
+# JSON Extraction
+extraction:
+  output_format: "structured_json"
+  include_confidence_scores: true
+  include_bounding_boxes: false
+  
+  invoice_fields:
+    - invoice_number
+    - invoice_date
+    - vendor_name
+    - vendor_address
+    - customer_name
+    - customer_address
+    - line_items
+    - subtotal
+    - tax
+    - total
+    - payment_terms
+    
+  identity_fields:
+    - document_type
+    - document_number
+    - full_name
+    - date_of_birth
+    - issue_date
+    - expiry_date
+    - address
+
+# API Configuration
+api:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  timeout: 300
+  max_upload_size_mb: 50
+  rate_limit:
+    enabled: true
+    requests_per_minute: 100
+    burst: 20
+
+# Retry Logic
+retry:
+  max_attempts: 3
+  backoff_factor: 2
+  max_backoff_seconds: 30
+  retry_on_errors: ["timeout", "connection", "rate_limit"]
+
+# Monitoring & Logging
+monitoring:
+  enable_metrics: true
+  metrics_port: 9090
+  log_level: "INFO"
+  log_file: "logs/ocr_pipeline.log"
+  log_rotation: "100 MB"
+
+# Cost Optimization
+cost_optimization:
+  target_cost_per_10k_pages: 8.0  # USD
+  gpu_usage_target: "minimal"
+  enable_smart_routing: true  # Route simple docs to lighter models
+  cache_aggressive: true
+
+# Scalability
+scalability:
+  target_pages_per_month: 30000
+  horizontal_scaling: true
+  queue_backend: "redis"  # redis, rabbitmq, none
+  distributed_processing: false
